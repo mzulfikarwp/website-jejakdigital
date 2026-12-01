@@ -6,9 +6,10 @@ import HomePage from "./pages/homepage";
 import SimulasiPage from "./pages/Simulasi";
 import Edukasi from "./pages/edukasi";
 import KuisPage from "./pages/kuis";
+import ProfilPage from "./pages/profil";
 import { supabase } from "./lib/supabase";
 
-const ORDER = { home: 0, edukasi: 1, simulasi: 2, kuis: 3 };
+const ORDER = { home: 0, edukasi: 1, simulasi: 2, kuis: 3, profil: 4 };
 
 const CSS = `
 html[data-jd-dir="fwd"]{--d:28px}
@@ -82,6 +83,14 @@ export default function App() {
       {page === "simulasi" && <SimulasiPage />}
       {page === "edukasi" && <Edukasi />}
       {page === "kuis" && <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} />}
+      {page === "profil" && (
+        <ProfilPage
+          user={user}
+          onOpenAuth={() => setAuthOpen(true)}
+          onLogout={handleLogout}
+          onNavigate={go}
+        />
+      )}
       {page === "home" && (
         <HomePage
           onOpenSimulasi={() => go("simulasi")}

@@ -48,10 +48,10 @@ const NAV = [
   ['Edukasi', 'edukasi', ''],
   ['Simulasi', 'simulasi', ''],
   ['Kuis', 'kuis', ''],
-  ['Profil', 'home', '#kasus'],
+  ['Profil', 'profil', ''],
 ]
 
-const ACTIVE = { home: 'Beranda', edukasi: 'Edukasi', simulasi: 'Simulasi', kuis: 'Kuis' }
+const ACTIVE = { home: 'Beranda', edukasi: 'Edukasi', simulasi: 'Simulasi', kuis: 'Kuis', profil: 'Profil' }
 
 export default function Navbar({ page, onNavigate, user, onOpenAuth, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false)

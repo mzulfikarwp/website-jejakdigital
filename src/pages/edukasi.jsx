@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const CSS = `
 
@@ -614,6 +614,24 @@ const SOAL = [
   },
 ];
 
+const EDU_STORAGE_KEY = "jd-edukasi-done";
+const VALID_IDS = new Set(MATERI.map((m) => m.id));
+
+function readInitialDone() {
+  try {
+    const raw = localStorage.getItem(EDU_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((id) => VALID_IDS.has(id));
+      }
+    }
+  } catch {
+    // abaikan jika storage tidak tersedia
+  }
+  return [1, 2];
+}
+
 function Kuis({ onTutup }) {
   const [no, setNo] = useState(0);
   const [pilih, setPilih] = useState(null);
@@ -713,8 +731,17 @@ function Kuis({ onTutup }) {
 
 export default function Edukasi() {
   const [filter, setFilter] = useState("Semua");
-  const [selesai, setSelesai] = useState([1, 2]);
+  const [selesai, setSelesai] = useState(readInitialDone);
   const [kuisBuka, setKuisBuka] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(EDU_STORAGE_KEY, JSON.stringify(selesai));
+      window.dispatchEvent(new Event("jd-progress-update"));
+    } catch {
+      // abaikan jika storage tidak tersedia
+    }
+  }, [selesai]);
 
   const tampil =
     filter === "Semua" ? MATERI : MATERI.filter((m) => m.kategori === filter);

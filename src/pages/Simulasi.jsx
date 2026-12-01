@@ -32,6 +32,21 @@ const KEB = [
 ];
 
 const TABS = [["alur", "Perjalanan data"], ["sandi", "Uji sandi"], ["kuis", "Tebak penipuan"], ["audit", "Audit privasi"]];
+const SIM_STORAGE_KEY = "jd-simulasi-done";
+
+function markSimulasiDone(simKey) {
+  try {
+    const raw = localStorage.getItem(SIM_STORAGE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    if (!safeList.includes(simKey)) {
+      localStorage.setItem(SIM_STORAGE_KEY, JSON.stringify([...safeList, simKey]));
+      window.dispatchEvent(new Event("jd-progress-update"));
+    }
+  } catch {
+    // abaikan jika storage tidak tersedia
+  }
+}
 
 /* ============ LOGIKA ============ */
 function analisa(p) {
@@ -77,7 +92,12 @@ function Alur() {
     const id = setInterval(() => setPos((p) => Math.min(max, p + 0.5 * sp)), 30);
     return () => clearInterval(id);
   }, [play, sp, max]);
-  useEffect(() => { if (pos >= max) setPlay(false); }, [pos, max]);
+  useEffect(() => {
+    if (pos >= max) {
+      setPlay(false);
+      markSimulasiDone("alur");
+    }
+  }, [pos, max]);
 
   const cur = Math.min(4, Math.floor(pos / 25)), S = STEPS[cur], bad = pos >= 50 && !sh;
   const toggleShield = () => {
@@ -132,10 +152,18 @@ function Sandi() {
   const a = useMemo(() => analisa(p), [p]);
   const li = LV.findIndex((l) => a.bits < l[0]), lv = LV[li];
   const secs = Math.pow(2, Math.max(a.bits - 1, 0)) / 1e10;
+
+  useEffect(() => {
+    if (p && a.bits >= 60) {
+      markSimulasiDone("sandi");
+    }
+  }, [p, a.bits]);
+
   const gen = () => {
     const w = () => { const x = WORDS[Math.floor(Math.random() * WORDS.length)]; return x[0].toUpperCase() + x.slice(1); };
     setP(`${w()}-${w()}-${w()}-${10 + Math.floor(Math.random() * 90)}`);
     setShow(true);
+    markSimulasiDone("sandi");
   };
   return (
     <div className="card">
@@ -168,7 +196,15 @@ function Kuis() {
   const [i, setI] = useState(0), [ans, setAns] = useState(null), [sc, setSc] = useState(0), [end, setEnd] = useState(false);
   const N = KASUS.length, k = KASUS[i], ok = ans === k.scam;
   const jawab = (v) => { if (ans !== null) return; setAns(v); if (v === k.scam) setSc((s) => s + 1); };
-  const next = () => { if (i + 1 >= N) setEnd(true); else { setI(i + 1); setAns(null); } };
+  const next = () => {
+    if (i + 1 >= N) {
+      setEnd(true);
+      markSimulasiDone("kuis");
+    } else {
+      setI(i + 1);
+      setAns(null);
+    }
+  };
   const reset = () => { setI(0); setAns(null); setSc(0); setEnd(false); };
 
   if (end) {
@@ -216,6 +252,13 @@ function Audit() {
   const [on, setOn] = useState({});
   const sc = KEB.reduce((a, k, i) => a + (on[i] ? k.w : 0), 0);
   const L = sc < 30 ? ["Terbuka lebar", "var(--r)"] : sc < 60 ? ["Rawan", "var(--a)"] : sc < 90 ? ["Cukup aman", "#d9a400"] : ["Terlindungi", "var(--g)"];
+
+  useEffect(() => {
+    if (sc >= 60) {
+      markSimulasiDone("audit");
+    }
+  }, [sc]);
+
   return (
     <div className="card">
       <h3>Audit jejak digital</h3>

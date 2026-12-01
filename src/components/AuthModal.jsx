@@ -17,6 +17,11 @@ const CSS = `
 .jd-auth-field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
 .jd-auth-field input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line,#D5DEE8);background:var(--bg,#F4F8FB);color:var(--text,#0F1F33);font:inherit;outline:0}
 .jd-auth-field input:focus{border-color:var(--green,#12805C)}
+.jd-auth-pw-wrap{position:relative;display:flex;align-items:center}
+.jd-auth-pw-wrap input{padding-right:44px}
+.jd-auth-eye{position:absolute;right:8px;width:32px;height:32px;border:0;background:transparent;color:var(--text2,#4B5D73);border-radius:8px;display:grid;place-items:center;cursor:pointer;transition:color .15s,background .15s}
+.jd-auth-eye:hover{color:var(--text,#0F1F33);background:rgba(128,128,128,.1)}
+.jd-auth-eye .ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:20px;line-height:1;display:inline-block;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 .jd-auth-msg{padding:11px 14px;border-radius:12px;font-size:13px;margin-bottom:14px;line-height:1.5}
 .jd-auth-msg.err{background:var(--danger-bg,#FDE8E8);color:var(--danger,#C62828)}
 .jd-auth-msg.ok{background:var(--green-soft,#DDF5EA);color:var(--green,#12805C)}
@@ -30,6 +35,7 @@ export default function AuthModal({ open, onClose }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null) // { type: 'err' | 'ok', text }
 
@@ -59,6 +65,7 @@ export default function AuthModal({ open, onClose }) {
         if (error) throw error
         setEmail('')
         setPassword('')
+        setShowPass(false)
         onClose()
       } else {
         const cleanName = name.trim()
@@ -81,6 +88,7 @@ export default function AuthModal({ open, onClose }) {
           setName('')
           setEmail('')
           setPassword('')
+          setShowPass(false)
           onClose()
         } else {
           setMsg({
@@ -142,8 +150,27 @@ export default function AuthModal({ open, onClose }) {
 
           <div className="jd-auth-field">
             <label htmlFor="jd-pass">Kata Sandi</label>
-            <input id="jd-pass" type="password" placeholder="Minimal 6 karakter" value={password}
-              onChange={(e) => setPassword(e.target.value)} required />
+            <div className="jd-auth-pw-wrap">
+              <input
+                id="jd-pass"
+                type={showPass ? 'text' : 'password'}
+                placeholder="Minimal 6 karakter"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="jd-auth-eye"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                aria-pressed={showPass}
+              >
+                <span className="ms" aria-hidden="true">
+                  {showPass ? 'visibility_off' : 'visibility'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {msg && <div className={`jd-auth-msg ${msg.type}`}>{msg.text}</div>}
