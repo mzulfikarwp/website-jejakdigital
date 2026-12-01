@@ -10,6 +10,7 @@ import ProfilPage from "./pages/profil";
 import { supabase } from "./lib/supabase";
 
 const ORDER = { home: 0, edukasi: 1, simulasi: 2, kuis: 3, profil: 4 };
+const PROTECTED_PAGES = new Set(["simulasi", "kuis"]);
 
 const CSS = `
 html[data-jd-dir="fwd"]{--d:28px}
@@ -29,15 +30,22 @@ html[data-jd-dir="back"]{--d:-28px}
 export default function App() {
   const [page, setPage] = useState("home");
   const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data?.session?.user ?? null);
+      setAuthReady(true);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      setAuthReady(true);
+      if (!nextUser) {
+        setPage((curr) => (PROTECTED_PAGES.has(curr) ? "home" : curr));
+      }
     });
 
     return () => listener.subscription.unsubscribe();
@@ -45,6 +53,9 @@ export default function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    if (PROTECTED_PAGES.has(page)) {
+      setPage("home");
+    }
   };
 
   const scrollTo = (hash) => {
@@ -53,6 +64,11 @@ export default function App() {
   };
 
   const go = (target, hash = "") => {
+    if (PROTECTED_PAGES.has(target) && (!authReady || !user)) {
+      setAuthOpen(true);
+      return;
+    }
+
     if (target === page) return scrollTo(hash);
 
     const swap = () => {
@@ -80,9 +96,13 @@ export default function App() {
       />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
-      {page === "simulasi" && <SimulasiPage />}
+      {page === "simulasi" && (
+        user ? <SimulasiPage /> : null
+      )}
       {page === "edukasi" && <Edukasi />}
-      {page === "kuis" && <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} />}
+      {page === "kuis" && (
+        user ? <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} /> : null
+      )}
       {page === "profil" && (
         <ProfilPage
           user={user}

@@ -7,6 +7,44 @@ const DEFAULT_MSG = 'Kuis akan mengambil soal langsung dari database JejakDigita
 const isConfigured = isSupabaseConfigured
 const db = () => supabase
 
+function sessionKey(user) {
+  return `jd-kuis-session-${user?.id || 'guest'}`
+}
+
+function readSavedSession(user) {
+  try {
+    const raw = localStorage.getItem(sessionKey(user))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    if (parsed.phase === 'quiz' && (!Array.isArray(parsed.questions) || !parsed.questions.length)) {
+      return null
+    }
+    if (parsed.phase === 'result' && !parsed.result) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeSavedSession(user, payload) {
+  try {
+    localStorage.setItem(sessionKey(user), JSON.stringify(payload))
+  } catch {
+    // abaikan jika storage penuh atau diblokir
+  }
+}
+
+function clearSavedSession(user) {
+  try {
+    localStorage.removeItem(sessionKey(user))
+  } catch {
+    // abaikan jika storage tidak tersedia
+  }
+}
+
 /* ============ AMBIL SOAL ============ */
 async function loadQuiz() {
   if (!isConfigured()) throw new Error('Koneksi Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di src/lib/supabase.js.')
@@ -56,28 +94,69 @@ async function loadQuiz() {
   }
 }
 
-const mmss = (s) => `00:${String(s).padStart(2, '0')}`
+const mmss = (s) => `00:${String(Math.max(0, s)).padStart(2, '0')}`
 
 /* ============ HALAMAN KUIS ============ */
-export default function KuisPage({ user }) {
-  const [phase, setPhase] = useState('welcome') // welcome | quiz | result
+export default function KuisPage({ user, onOpenAuth }) {
+  const saved = readSavedSession(user)
+
+  const [phase, setPhase] = useState(saved?.phase || 'welcome') // welcome | quiz | result
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null) // { text, error }
   const [failedStart, setFailedStart] = useState(false)
 
-  const [questions, setQuestions] = useState([])
-  const [meta, setMeta] = useState({ id: null, timeLimit: 20, points: 120 })
-  const [index, setIndex] = useState(0)
-  const [score, setScore] = useState(0)
-  const [streak, setStreak] = useState(0)
-  const [timeLeft, setTimeLeft] = useState(20)
-  const [status, setStatus] = useState('open') // open | checking | done
-  const [answer, setAnswer] = useState(null) // { selectedId, res, isRight, timeout }
+  const [questions, setQuestions] = useState(saved?.questions || [])
+  const [meta, setMeta] = useState(saved?.meta || { id: null, timeLimit: 20, points: 120 })
+  const [index, setIndex] = useState(saved?.index || 0)
+  const [score, setScore] = useState(saved?.score || 0)
+  const [streak, setStreak] = useState(saved?.streak || 0)
+  const [timeLeft, setTimeLeft] = useState(
+    typeof saved?.timeLeft === 'number' ? saved.timeLeft : (saved?.meta?.timeLimit || 20)
+  )
+  const [status, setStatus] = useState(saved?.status || 'open') // open | checking | done
+  const [answer, setAnswer] = useState(saved?.answer || null) // { selectedId, res, isRight, timeout }
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useState(saved?.result || null)
 
-  const submitted = useRef([])
+  const submitted = useRef(Array.isArray(saved?.submitted) ? saved.submitted : [])
+
+  /* ---- simpan sesi otomatis agar tidak reset saat pindah halaman ---- */
+  useEffect(() => {
+    if (phase === 'welcome') {
+      clearSavedSession(user)
+      return
+    }
+    writeSavedSession(user, {
+      phase,
+      questions,
+      meta,
+      index,
+      score,
+      streak,
+      timeLeft,
+      status,
+      answer,
+      result,
+      submitted: submitted.current,
+    })
+  }, [user, phase, questions, meta, index, score, streak, timeLeft, status, answer, result])
+
+  /* ---- bersihkan sesi saat user keluar / berganti akun ---- */
+  useEffect(() => {
+    if (!user) {
+      clearSavedSession({ id: 'guest' })
+      setPhase('welcome')
+      setQuestions([])
+      setIndex(0)
+      setScore(0)
+      setStreak(0)
+      setStatus('open')
+      setAnswer(null)
+      setResult(null)
+      submitted.current = []
+    }
+  }, [user])
 
   /* ---- timer: jalan hanya saat soal masih terbuka ---- */
   useEffect(() => {
@@ -89,6 +168,10 @@ export default function KuisPage({ user }) {
 
   /* ---- mulai ---- */
   const start = async () => {
+    if (!user) {
+      onOpenAuth?.()
+      return
+    }
     setLoading(true)
     setFailedStart(false)
     setMsg({ text: 'Mengambil soal dari Supabase...', error: false })
@@ -98,7 +181,7 @@ export default function KuisPage({ user }) {
       setQuestions(qs)
       setMeta(m)
       setIndex(0); setScore(0); setStreak(0)
-      setStatus('open'); setAnswer(null); setSaveFailed(false)
+      setStatus('open'); setAnswer(null); setSaveFailed(false); setResult(null)
       setTimeLeft(m.timeLimit)
       setMsg(null)
       setPhase('quiz')
@@ -170,6 +253,7 @@ export default function KuisPage({ user }) {
       setResult(data)
       setMsg(null)
       setPhase('result')
+      window.dispatchEvent(new Event('jd-progress-update'))
     } catch (err) {
       setSaveFailed(true)
       setMsg({ text: 'Hasil belum tersimpan: ' + (err.message || 'Kesalahan database'), error: true })
@@ -179,10 +263,18 @@ export default function KuisPage({ user }) {
   }
 
   const restart = () => {
-    setPhase('welcome')
+    clearSavedSession(user)
+    submitted.current = []
+    setResult(null)
+    setAnswer(null)
+    setScore(0)
+    setStreak(0)
+    setIndex(0)
+    setStatus('open')
     setLoading(false)
     setFailedStart(false)
     setMsg(null)
+    setPhase('welcome')
   }
 
   /* ---- turunan tampilan ---- */

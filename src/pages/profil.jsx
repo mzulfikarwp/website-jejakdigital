@@ -13,7 +13,7 @@ const CSS = `
   text-align:left;
 }
 :root[data-theme="dark"] .pf{
-  --ink:#F1F6FC; --muted:#B8C7DC; --green:#34D399; --green-soft:rgba(52,211,153,.14);
+  --ink:#F1F6FC; --muted:#DCE7F7; --green:#34D399; --green-soft:rgba(52,211,153,.14);
   --navy:#163B6E; --blue:#6FA8FF; --blue-soft:rgba(111,168,255,.15);
   --amber:#FBBF77; --amber-soft:rgba(251,191,119,.14); --danger:#FF9B9B; --danger-soft:rgba(255,155,155,.14);
   --page:#081A33; --card:#10325F; --line:#24497D; --track:#1B3F70;
@@ -43,6 +43,7 @@ const CSS = `
 @media(max-width:920px){.pf .grid{grid-template-columns:1fr}}
 
 .pf .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow)}
+.pf .card.locked-stats{opacity:.82}
 .pf .stack{display:grid;gap:22px}
 
 .pf .id-top{display:flex;flex-direction:column;align-items:center;text-align:center;padding-bottom:20px;border-bottom:1px solid var(--line)}
@@ -98,7 +99,7 @@ const CSS = `
 .pf .badge.unlocked{background:var(--green-soft);color:var(--green);border-color:rgba(18,128,92,.22)}
 .pf .badge.unlocked.alt{background:var(--blue-soft);color:var(--blue);border-color:rgba(29,95,209,.22)}
 .pf .badge.unlocked.warm{background:var(--amber-soft);color:var(--amber);border-color:rgba(180,83,9,.22)}
-.pf .badge.locked{background:transparent;color:var(--muted);border-color:var(--line);opacity:.72}
+.pf .badge.locked{background:transparent;color:var(--muted);border-color:var(--line);opacity:.8}
 
 .pf .table-wrap{overflow-x:auto}
 .pf table{width:100%;border-collapse:collapse;font-size:14px}
@@ -108,6 +109,34 @@ const CSS = `
 .pf .pill-sm{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--green-soft);color:var(--green)}
 .pf .empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:16px}
 .pf .quick-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+
+:root[data-theme="dark"] .pf,
+:root[data-theme="dark"] .pf h1,
+:root[data-theme="dark"] .pf h2,
+:root[data-theme="dark"] .pf h3,
+:root[data-theme="dark"] .pf h4,
+:root[data-theme="dark"] .pf h5,
+:root[data-theme="dark"] .pf h6,
+:root[data-theme="dark"] .pf p,
+:root[data-theme="dark"] .pf b,
+:root[data-theme="dark"] .pf strong,
+:root[data-theme="dark"] .pf small,
+:root[data-theme="dark"] .pf label,
+:root[data-theme="dark"] .pf li,
+:root[data-theme="dark"] .pf th,
+:root[data-theme="dark"] .pf td,
+:root[data-theme="dark"] .pf span:not(.role-pill):not(.risk-tag):not(.pill-sm):not(.badge-dot) {
+  color: #F1F6FC;
+}
+:root[data-theme="dark"] .pf .eyebrow {
+  color: #34D399;
+}
+:root[data-theme="dark"] .pf .btn.primary {
+  color: #06251C;
+}
+:root[data-theme="dark"] .pf .btn.danger {
+  color: #FF9B9B;
+}
 
 @media(max-width:560px){
   .pf .wrap{padding:22px 16px 44px}
@@ -121,6 +150,24 @@ const CSS = `
 const TOTAL_MATERI = 6
 const TOTAL_SIMULASI = 4
 const TOTAL_KUIS_TARGET = 3
+
+function parseProgressCount(raw, maxCount) {
+  if (!raw) return 0
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      const unique = new Set(
+        parsed.map((item) => (typeof item === 'object' && item !== null ? item.id ?? item.key : item))
+      )
+      return Math.min(unique.size, maxCount)
+    }
+    if (parsed && typeof parsed === 'object') {
+      const doneKeys = Object.entries(parsed).filter(([, v]) => Boolean(v))
+      return Math.min(doneKeys.length, maxCount)
+    }
+  } catch {}
+  return 0
+}
 
 function getInitials(label) {
   const parts = String(label || 'PG')
@@ -164,32 +211,45 @@ export default function ProfilPage({
   const [simulasiDone, setSimulasiDone] = useState(0)
 
   useEffect(() => {
-    const syncLocalProgress = () => {
-      try {
-        const rawEdu = localStorage.getItem('jd-edukasi-done')
-        if (rawEdu) {
-          const parsedEdu = JSON.parse(rawEdu)
-          if (Array.isArray(parsedEdu)) setEdukasiDone(Math.min(parsedEdu.length, TOTAL_MATERI))
-        }
-      } catch {
-        setEdukasiDone(0)
-      }
+    if (!user) {
+      setEdukasiDone(0)
+      setSimulasiDone(0)
+      return
+    }
 
-      try {
-        const rawSim = localStorage.getItem('jd-simulasi-done')
-        if (rawSim) {
-          const parsedSim = JSON.parse(rawSim)
-          if (Array.isArray(parsedSim)) setSimulasiDone(Math.min(parsedSim.length, TOTAL_SIMULASI))
-        }
-      } catch {
-        setSimulasiDone(0)
+    const userEduKey = `jd-edukasi-done-${user.id}`
+    const userSimKey = `jd-simulasi-done-${user.id}`
+
+    // Pindahkan progres lama (jika belum punya key per-user) ke akun pertama yang aktif lalu hapus key global
+    try {
+      const legacyEdu = localStorage.getItem('jd-edukasi-done')
+      if (legacyEdu && !localStorage.getItem(userEduKey)) {
+        localStorage.setItem(userEduKey, legacyEdu)
       }
+      if (legacyEdu) localStorage.removeItem('jd-edukasi-done')
+    } catch {}
+
+    try {
+      const legacySim = localStorage.getItem('jd-simulasi-done')
+      if (legacySim && !localStorage.getItem(userSimKey)) {
+        localStorage.setItem(userSimKey, legacySim)
+      }
+      if (legacySim) localStorage.removeItem('jd-simulasi-done')
+    } catch {}
+
+    const syncLocalProgress = () => {
+      setEdukasiDone(parseProgressCount(localStorage.getItem(userEduKey), TOTAL_MATERI))
+      setSimulasiDone(parseProgressCount(localStorage.getItem(userSimKey), TOTAL_SIMULASI))
     }
 
     syncLocalProgress()
     window.addEventListener('jd-progress-update', syncLocalProgress)
-    return () => window.removeEventListener('jd-progress-update', syncLocalProgress)
-  }, [])
+    window.addEventListener('storage', syncLocalProgress)
+    return () => {
+      window.removeEventListener('jd-progress-update', syncLocalProgress)
+      window.removeEventListener('storage', syncLocalProgress)
+    }
+  }, [user])
 
   useEffect(() => {
     if (!user) {
@@ -224,9 +284,7 @@ export default function ProfilPage({
           setProfileName(prof.display_name)
           setDraftName(prof.display_name)
         }
-      } catch {
-        // pakai fallback dari metadata/email
-      }
+      } catch {}
 
       try {
         const { data: rows, error } = await supabase
@@ -255,45 +313,50 @@ export default function ProfilPage({
     ? profileName || user.user_metadata?.display_name || user.email?.split('@')[0] || 'Pengguna'
     : 'Tamu JejakDigital'
 
-  const kuisDone = Math.min(attempts.length, TOTAL_KUIS_TARGET)
+  const activeEdu = user ? edukasiDone : 0
+  const activeSim = user ? simulasiDone : 0
+  const activeAttempts = user ? attempts : []
+  const kuisDone = user ? Math.min(activeAttempts.length, TOTAL_KUIS_TARGET) : 0
 
   const bestAccuracy = useMemo(() => {
-    if (!attempts.length) return 0
-    return Math.max(...attempts.map((a) => Number(a.accuracy) || 0))
-  }, [attempts])
+    if (!user || !activeAttempts.length) return 0
+    return Math.max(...activeAttempts.map((a) => Number(a.accuracy) || 0))
+  }, [user, activeAttempts])
 
   const privacyScore = useMemo(() => {
     if (!user) return 0
-    const eduRatio = edukasiDone / TOTAL_MATERI
-    const simRatio = simulasiDone / TOTAL_SIMULASI
-    const kuisFactor = attempts.length ? Math.min(1, 0.55 + (bestAccuracy / 100) * 0.45) : 0
-    if (edukasiDone === 0 && simulasiDone === 0 && !attempts.length) return 0
+    const eduRatio = activeEdu / TOTAL_MATERI
+    const simRatio = activeSim / TOTAL_SIMULASI
+    const kuisFactor = activeAttempts.length ? Math.min(1, 0.55 + (bestAccuracy / 100) * 0.45) : 0
+    if (activeEdu === 0 && activeSim === 0 && !activeAttempts.length) return 0
     const raw = Math.round(eduRatio * 35 + simRatio * 25 + kuisFactor * 40)
     return Math.max(0, Math.min(100, raw))
-  }, [user, edukasiDone, simulasiDone, attempts.length, bestAccuracy])
+  }, [user, activeEdu, activeSim, activeAttempts.length, bestAccuracy])
 
   const levelInfo = useMemo(() => {
+    if (!user) return { level: 0, title: 'Belum masuk akun' }
     if (privacyScore >= 85) return { level: 5, title: 'Pelindung Digital' }
     if (privacyScore >= 70) return { level: 4, title: 'Penjaga Data' }
     if (privacyScore >= 50) return { level: 3, title: 'Pengamat Privasi' }
     if (privacyScore >= 25) return { level: 2, title: 'Penjelajah Waspada' }
     return { level: 1, title: 'Pemula Digital' }
-  }, [privacyScore])
+  }, [user, privacyScore])
 
   const riskInfo = useMemo(() => {
+    if (!user) return { label: 'Belum masuk akun', cls: 'risk-high', ring: 'var(--track)' }
     if (privacyScore >= 75) return { label: 'Risiko rendah', cls: 'risk-low', ring: 'var(--green)' }
     if (privacyScore >= 40) return { label: 'Risiko sedang', cls: 'risk-mid', ring: 'var(--amber)' }
     return { label: 'Belum terukur', cls: 'risk-high', ring: 'var(--danger)' }
-  }, [privacyScore])
+  }, [user, privacyScore])
 
   const badges = useMemo(
     () => [
-      { id: 'b1', label: 'Pemula Aman', tone: '', unlocked: !!user && (edukasiDone >= 1 || simulasiDone >= 1 || attempts.length >= 1) },
-      { id: 'b2', label: 'Pembaca Aktif', tone: 'alt', unlocked: !!user && edukasiDone >= 3 },
+      { id: 'b1', label: 'Pemula Aman', tone: '', unlocked: !!user && (activeEdu >= 1 || activeSim >= 1 || activeAttempts.length >= 1) },
+      { id: 'b2', label: 'Pembaca Aktif', tone: 'alt', unlocked: !!user && activeEdu >= 3 },
       { id: 'b3', label: 'Penjaga Data', tone: 'warm', unlocked: !!user && privacyScore >= 70 },
-      { id: 'b4', label: 'Ahli Privasi', tone: '', unlocked: !!user && bestAccuracy >= 80 && edukasiDone >= 5 },
+      { id: 'b4', label: 'Ahli Privasi', tone: '', unlocked: !!user && bestAccuracy >= 80 && activeEdu >= 5 },
     ],
-    [user, edukasiDone, simulasiDone, attempts.length, privacyScore, bestAccuracy]
+    [user, activeEdu, activeSim, activeAttempts.length, privacyScore, bestAccuracy]
   )
 
   const handleSaveName = async (e) => {
@@ -335,7 +398,7 @@ export default function ProfilPage({
             <p className="sub">
               {user
                 ? 'Pantau tingkat keamanan digital, progres modul, dan riwayat kuis yang tersimpan pada akunmu.'
-                : 'Mode pratinjau tamu. Masuk untuk menyimpan profil dan riwayat kuis ke akun Supabase.'}
+                : 'Statistik profil tidak aktif sebelum masuk. Masuk untuk mengaktifkan progres, skor privasi, dan riwayat kuis.'}
             </p>
           </div>
           {user && (
@@ -361,8 +424,8 @@ export default function ProfilPage({
         {!user && (
           <div className="banner">
             <div>
-              <b>Kamu sedang melihat tampilan sebagai tamu</b>
-              <span>Masuk atau daftar akun agar skor kuis dan nama profil tersinkronisasi secara permanen.</span>
+              <b>Belum masuk akun</b>
+              <span>Masuk terlebih dahulu untuk mengaktifkan statistik progres, skor privasi, serta mengakses Simulasi dan Kuis.</span>
             </div>
             <button type="button" className="btn primary" onClick={onOpenAuth}>
               Masuk Sekarang
@@ -371,13 +434,13 @@ export default function ProfilPage({
         )}
 
         <div className="grid">
-          <aside className="card">
+          <aside className={`card ${!user ? 'locked-stats' : ''}`}>
             <div className="id-top">
               <div className="avatar" aria-hidden="true">{getInitials(displayName)}</div>
               <h2 className="name">{displayName}</h2>
-              <div className="email">{user ? user.email : 'Belum terhubung dengan akun'}</div>
+              <div className="email">{user ? user.email : 'Belum masuk akun'}</div>
               <span className="role-pill">
-                {levelInfo.title} · Level {levelInfo.level}
+                {user ? `${levelInfo.title} · Level ${levelInfo.level}` : levelInfo.title}
               </span>
 
               {editing && user && (
@@ -429,28 +492,28 @@ export default function ProfilPage({
               <p className="ring-note">
                 {user
                   ? 'Dihitung dari kelengkapan materi edukasi, simulasi, dan akurasi kuis.'
-                  : 'Masuk ke akun untuk mulai menghitung skor privasi dan progres belajarmu.'}
+                  : 'Belum masuk akun — skor privasi belum aktif.'}
               </p>
             </div>
           </aside>
 
           <div className="stack">
-            <section className="card" aria-labelledby="pf-prog-title">
+            <section className={`card ${!user ? 'locked-stats' : ''}`} aria-labelledby="pf-prog-title">
               <div className="card-head">
                 <h2 id="pf-prog-title">Progres belajar</h2>
-                <span className="card-tag">Sinkron otomatis</span>
+                <span className="card-tag">{user ? 'Sinkron otomatis' : 'Belum masuk akun'}</span>
               </div>
 
               <div className="prog-list">
                 <div>
                   <div className="prog-meta">
                     <span className="prog-title">Edukasi literasi digital</span>
-                    <span className="prog-val">{edukasiDone} dari {TOTAL_MATERI}</span>
+                    <span className="prog-val">{activeEdu} dari {TOTAL_MATERI}</span>
                   </div>
                   <div className="bar">
                     <div
                       className="bar-fill bar-green"
-                      style={{ width: `${Math.round((edukasiDone / TOTAL_MATERI) * 100)}%` }}
+                      style={{ width: `${Math.round((activeEdu / TOTAL_MATERI) * 100)}%` }}
                     />
                   </div>
                 </div>
@@ -458,12 +521,12 @@ export default function ProfilPage({
                 <div>
                   <div className="prog-meta">
                     <span className="prog-title">Simulasi kasus keamanan</span>
-                    <span className="prog-val">{simulasiDone} dari {TOTAL_SIMULASI}</span>
+                    <span className="prog-val">{activeSim} dari {TOTAL_SIMULASI}</span>
                   </div>
                   <div className="bar">
                     <div
                       className="bar-fill bar-blue"
-                      style={{ width: `${Math.round((simulasiDone / TOTAL_SIMULASI) * 100)}%` }}
+                      style={{ width: `${Math.round((activeSim / TOTAL_SIMULASI) * 100)}%` }}
                     />
                   </div>
                 </div>
@@ -486,20 +549,28 @@ export default function ProfilPage({
                 <button type="button" className="btn" onClick={() => onNavigate?.('edukasi')}>
                   Buka Edukasi
                 </button>
-                <button type="button" className="btn" onClick={() => onNavigate?.('simulasi')}>
-                  Mulai Simulasi
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => (user ? onNavigate?.('simulasi') : onOpenAuth?.())}
+                >
+                  {user ? 'Mulai Simulasi' : 'Masuk untuk Simulasi'}
                 </button>
-                <button type="button" className="btn primary" onClick={() => onNavigate?.('kuis')}>
-                  Kerjakan Kuis
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => (user ? onNavigate?.('kuis') : onOpenAuth?.())}
+                >
+                  {user ? 'Kerjakan Kuis' : 'Masuk untuk Kuis'}
                 </button>
               </div>
             </section>
 
-            <section className="card" aria-labelledby="pf-badge-title">
+            <section className={`card ${!user ? 'locked-stats' : ''}`} aria-labelledby="pf-badge-title">
               <div className="card-head">
                 <h2 id="pf-badge-title">Badge pencapaian</h2>
                 <span className="card-tag">
-                  {badges.filter((b) => b.unlocked).length} dari {badges.length} terbuka
+                  {user ? `${badges.filter((b) => b.unlocked).length} dari ${badges.length} terbuka` : 'Belum masuk akun'}
                 </span>
               </div>
 
@@ -516,21 +587,21 @@ export default function ProfilPage({
               </div>
             </section>
 
-            <section className="card" aria-labelledby="pf-history-title">
+            <section className={`card ${!user ? 'locked-stats' : ''}`} aria-labelledby="pf-history-title">
               <div className="card-head">
                 <h2 id="pf-history-title">Riwayat kuis terbaru</h2>
                 <span className="card-tag">
-                  {user ? `${attempts.length} percobaan` : 'Khusus akun masuk'}
+                  {user ? `${activeAttempts.length} percobaan` : 'Belum masuk akun'}
                 </span>
               </div>
 
               {!user ? (
                 <div className="empty">
-                  Masuk ke akunmu untuk melihat riwayat skor dan akurasi kuis yang tersimpan.
+                  Belum masuk akun. Masuk ke akunmu untuk melihat riwayat kuis dan statistik.
                 </div>
               ) : loadingHistory ? (
                 <div className="empty">Memuat riwayat kuis...</div>
-              ) : !attempts.length ? (
+              ) : !activeAttempts.length ? (
                 <div className="empty">
                   Belum ada riwayat kuis tersimpan. Selesaikan kuis untuk mencatat skormu di sini.
                 </div>
@@ -546,7 +617,7 @@ export default function ProfilPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {attempts.map((row) => (
+                      {activeAttempts.map((row) => (
                         <tr key={row.id}>
                           <td>{formatDateId(row.created_at)}</td>
                           <td>{row.correct_answers}/{row.total_questions}</td>

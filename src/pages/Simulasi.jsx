@@ -320,7 +320,6 @@ export default function SimulasiPage() {
   );
 }
 
-/* ============ GAYA (DISESUAIKAN DENGAN TEMA HOMEPAGE) ============ */
 const CSS = `
 
 /* Variabel warna yang sama dengan homepage (homepage tidak dirender di halaman ini) */
@@ -352,9 +351,12 @@ body{margin:0;background:var(--bg)}
 }
 :root[data-theme="dark"] .sm{
   --g2:var(--mint, #34d399);
+  --n:#F1F6FC;
+  --m:#DCE7F7;
+  color:#F1F6FC;
 }
 .sm *{box-sizing:border-box}
-.sm h2,.sm h3,.sm h4,.sm .big{font-family:"Space Grotesk","Plus Jakarta Sans",sans-serif;font-weight:700}
+.sm h1,.sm h2,.sm h3,.sm h4,.sm h5,.sm h6,.sm .big{font-family:"Space Grotesk","Plus Jakarta Sans",sans-serif;font-weight:700;color:var(--n)}
 .sm button{font:inherit;cursor:pointer}
 .sm button:focus-visible{outline:3px solid var(--blue, var(--g));outline-offset:2px}
 .ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;font-size:20px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:"liga";-webkit-font-smoothing:antialiased;vertical-align:middle}
@@ -377,7 +379,7 @@ body{margin:0;background:var(--bg)}
 .sm .big{font-weight:700;font-size:clamp(30px,4vw,42px);letter-spacing:-.02em;line-height:1.15}
 .sm .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sm .btn{border:2px solid var(--navy, var(--n));background:transparent;color:var(--n);padding:11px 20px;border-radius:14px;font-weight:700;transition:transform .15s,background .2s;display:inline-flex;align-items:center;gap:6px}
-:root[data-theme="dark"] .sm .btn{border-color:var(--line)}
+:root[data-theme="dark"] .sm .btn{border-color:var(--line);color:#FFFFFF}
 .sm .btn:hover:not(:disabled){transform:translateY(-1px)}
 .sm .btn:disabled{opacity:.5;cursor:default}
 .sm .btn.p{background:var(--g);border-color:var(--g);color:#fff}
@@ -440,6 +442,27 @@ body{margin:0;background:var(--bg)}
 .sm .tg.h{background:var(--rs);color:var(--r)}
 .sm .tg.s{background:var(--as);color:var(--a)}
 .sm .tg.o{background:var(--gs);color:var(--g)}
+
+/* Paksa semua teks di dark mode jadi putih/terang agar tidak ada yang hitam */
+:root[data-theme="dark"] .sm-page,
+:root[data-theme="dark"] .sm-page h1,
+:root[data-theme="dark"] .sm-page h2,
+:root[data-theme="dark"] .sm-page h3,
+:root[data-theme="dark"] .sm-page h4,
+:root[data-theme="dark"] .sm-page h5,
+:root[data-theme="dark"] .sm-page h6,
+:root[data-theme="dark"] .sm-page p,
+:root[data-theme="dark"] .sm-page b,
+:root[data-theme="dark"] .sm-page strong,
+:root[data-theme="dark"] .sm-page small,
+:root[data-theme="dark"] .sm-page span:not(.sm-pill):not(.ms):not(.fl):not(.tg),
+:root[data-theme="dark"] .sm-page label,
+:root[data-theme="dark"] .sm-page li {
+  color: #F1F6FC;
+}
+:root[data-theme="dark"] .sm-tabs button:not(.on) {
+  color: #DCE7F7;
+}
 
 @media(max-width:760px){
   .sm{padding:36px 14px 60px}
