@@ -1,23 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
-/* ============ KONFIGURASI SUPABASE ============ */
-// Nilai dari Supabase Dashboard > Project Settings > API (kunci publishable memang aman dipakai di frontend)
-const SUPABASE_URL = 'https://abqmojapodexopptojxq.supabase.co'
-const SUPABASE_ANON_KEY = 'sb_publishable__cKyjXhiNVG2A1H-nTddgw_neqO3xMq'
 const QUIZ_TITLE = 'Kuis Kesadaran Jejak Digital'
 const DEFAULT_MSG = 'Kuis akan mengambil soal langsung dari database JejakDigital.'
 
-const isConfigured = () =>
-  SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('ISI_') &&
-  SUPABASE_ANON_KEY.length > 20 && !SUPABASE_ANON_KEY.includes('ISI_')
-
-let client = null
-const db = () => (client ??= createClient(SUPABASE_URL, SUPABASE_ANON_KEY))
+const isConfigured = isSupabaseConfigured
+const db = () => supabase
 
 /* ============ AMBIL SOAL ============ */
 async function loadQuiz() {
-  if (!isConfigured()) throw new Error('Koneksi Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di kuis.jsx.')
+  if (!isConfigured()) throw new Error('Koneksi Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di src/lib/supabase.js.')
 
   const { data: quizzes, error: quizError } = await db()
     .from('published_quizzes')
@@ -67,7 +59,7 @@ async function loadQuiz() {
 const mmss = (s) => `00:${String(s).padStart(2, '0')}`
 
 /* ============ HALAMAN KUIS ============ */
-export default function KuisPage() {
+export default function KuisPage({ user }) {
   const [phase, setPhase] = useState('welcome') // welcome | quiz | result
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState(null) // { text, error }
@@ -164,10 +156,15 @@ export default function KuisPage() {
     }
     setSaving(true)
     try {
+      const displayName =
+        user?.user_metadata?.display_name ||
+        user?.email?.split('@')[0] ||
+        null
+
       const { data, error } = await db().rpc('submit_quiz_attempt', {
         p_quiz_id: meta.id,
         p_answers: submitted.current,
-        p_display_name: null,
+        p_display_name: displayName,
       })
       if (error) throw error
       setResult(data)

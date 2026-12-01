@@ -21,21 +21,28 @@ html{scroll-padding-top:92px}
 .jd-top .jd-burger{display:none}
 .jd-top .jd-login{background:var(--navy);color:#fff;border:0;border-radius:999px;padding:0 24px;min-height:44px;font-weight:600}
 :root[data-theme="dark"] .jd-top .jd-login{background:var(--mint);color:#06251C}
+.jd-user-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jd-top .jd-logout{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:40px;font-size:14px;font-weight:600}
+.jd-mobile-auth{display:none}
 @media(max-width:900px){
-  .jd-menu{position:absolute;top:76px;left:0;right:0;flex-direction:column;gap:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px;
+  .jd-menu{position:absolute;top:76px;left:0;right:0;flex-direction:column;gap:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 24px 16px;
     visibility:hidden;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s}
   .jd-menu.open{visibility:visible;opacity:1;transform:none;pointer-events:auto}
   .jd-menu a{padding:14px 0}
   .jd-top .jd-burger{display:inline-block}
 }
-@media(max-width:560px){.jd-top .jd-login{display:none}.jd-nav{padding:0 18px}}
+@media(max-width:560px){
+  .jd-top .jd-login,.jd-user-pill,.jd-top .jd-logout{display:none}
+  .jd-mobile-auth{display:flex;gap:10px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+  .jd-mobile-auth button{flex:1;min-height:42px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+  .jd-mobile-auth button.primary{background:var(--green);color:#fff;border:0}
+  .jd-nav{padding:0 18px}
+}
 @media(prefers-reduced-motion:reduce){.jd-menu{transition:none}}
 `
 
-// Font dimuat sekali di sini (bukan @import di tiap halaman) supaya pindah halaman tidak memuat ulang
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Material+Symbols+Rounded&display=swap'
 
-// [label, halaman tujuan, hash opsional]
 const NAV = [
   ['Beranda', 'home', ''],
   ['Edukasi', 'edukasi', ''],
@@ -44,10 +51,9 @@ const NAV = [
   ['Profil', 'home', '#kasus'],
 ]
 
-// Menu yang menyala untuk tiap halaman
 const ACTIVE = { home: 'Beranda', edukasi: 'Edukasi', simulasi: 'Simulasi', kuis: 'Kuis' }
 
-export default function Navbar({ page, onNavigate }) {
+export default function Navbar({ page, onNavigate, user, onOpenAuth, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -57,7 +63,6 @@ export default function Navbar({ page, onNavigate }) {
     document.head.appendChild(l)
   }, [])
 
-  // Tema dipakai bersama semua halaman (kunci localStorage yang sama)
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('jd-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') }
     catch { return 'light' }
@@ -73,31 +78,58 @@ export default function Navbar({ page, onNavigate }) {
     onNavigate(target, hash)
   }
 
+  const displayName =
+    user?.user_metadata?.display_name ||
+    user?.email?.split('@')[0] ||
+    'Pengguna'
+
   return (
     <>
-    <style>{CSS}</style>
-    <header className="jd-top">
-      <div className="jd-nav">
-        <a className="jd-logo" href="#beranda" onClick={(e) => go(e, 'home', '')}><i>J</i>JejakDigital</a>
-        <nav className={`jd-menu ${menuOpen ? 'open' : ''}`} aria-label="Menu utama">
-          {NAV.map(([label, target, hash]) => (
-            <a key={label} href={hash || `#${target === 'home' ? 'beranda' : target}`}
-              aria-current={ACTIVE[page] === label ? 'page' : undefined}
-              onClick={(e) => go(e, target, hash)}>
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="jd-actions">
-          <button type="button" className="jd-icon" aria-label="Ganti mode terang/gelap"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>◐</button>
-          <button type="button" className="jd-icon jd-burger" aria-label="Buka menu" aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}>☰</button>
-          <button type="button" className="jd-login">Masuk</button>
+      <style>{CSS}</style>
+      <header className="jd-top">
+        <div className="jd-nav">
+          <a className="jd-logo" href="#beranda" onClick={(e) => go(e, 'home', '')}><i>J</i>JejakDigital</a>
+          <nav className={`jd-menu ${menuOpen ? 'open' : ''}`} aria-label="Menu utama">
+            {NAV.map(([label, target, hash]) => (
+              <a key={label} href={hash || `#${target === 'home' ? 'beranda' : target}`}
+                aria-current={ACTIVE[page] === label ? 'page' : undefined}
+                onClick={(e) => go(e, target, hash)}>
+                {label}
+              </a>
+            ))}
+
+            <div className="jd-mobile-auth">
+              {user ? (
+                <>
+                  <button type="button" disabled>{displayName}</button>
+                  <button type="button" onClick={() => { setMenuOpen(false); onLogout?.() }}>Keluar</button>
+                </>
+              ) : (
+                <button type="button" className="primary" onClick={() => { setMenuOpen(false); onOpenAuth?.() }}>
+                  Masuk / Daftar
+                </button>
+              )}
+            </div>
+          </nav>
+
+          <div className="jd-actions">
+            <button type="button" className="jd-icon" aria-label="Ganti mode terang/gelap"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>◐</button>
+            <button type="button" className="jd-icon jd-burger" aria-label="Buka menu" aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+
+            {user ? (
+              <>
+                <span className="jd-user-pill" title={user.email}>👤 {displayName}</span>
+                <button type="button" className="jd-logout" onClick={onLogout}>Keluar</button>
+              </>
+            ) : (
+              <button type="button" className="jd-login" onClick={onOpenAuth}>Masuk</button>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
-    <div className="jd-spacer" aria-hidden="true" />
+      </header>
+      <div className="jd-spacer" aria-hidden="true" />
     </>
   )
 }

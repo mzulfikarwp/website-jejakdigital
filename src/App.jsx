@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import Navbar from "./components/Navbar";
+import AuthModal from "./components/AuthModal";
 import HomePage from "./pages/homepage";
 import SimulasiPage from "./pages/Simulasi";
 import Edukasi from "./pages/edukasi";
 import KuisPage from "./pages/kuis";
+import { supabase } from "./lib/supabase";
 
-// Urutan halaman (sama dengan urutan menu) menentukan arah geser: maju = geser ke kiri, mundur = ke kanan
 const ORDER = { home: 0, edukasi: 1, simulasi: 2, kuis: 3 };
 
-// Efek geser memakai View Transitions API: browser memotret layar lalu menggesernya
-// di GPU, jadi tidak berat walau halamannya panjang. Navbar tidak ikut bergerak.
 const CSS = `
 html[data-jd-dir="fwd"]{--d:28px}
 html[data-jd-dir="back"]{--d:-28px}
@@ -28,6 +27,24 @@ html[data-jd-dir="back"]{--d:-28px}
 
 export default function App() {
   const [page, setPage] = useState("home");
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data?.session?.user ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
 
   const scrollTo = (hash) => {
     if (hash) document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" });
@@ -37,7 +54,6 @@ export default function App() {
   const go = (target, hash = "") => {
     if (target === page) return scrollTo(hash);
 
-    // Ganti halaman, mulai dari atas (atau langsung ke hash) tanpa scroll halus
     const swap = () => {
       flushSync(() => setPage(target));
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -54,10 +70,18 @@ export default function App() {
   return (
     <>
       <style>{CSS}</style>
-      <Navbar page={page} onNavigate={go} />
+      <Navbar
+        page={page}
+        onNavigate={go}
+        user={user}
+        onOpenAuth={() => setAuthOpen(true)}
+        onLogout={handleLogout}
+      />
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+
       {page === "simulasi" && <SimulasiPage />}
       {page === "edukasi" && <Edukasi />}
-      {page === "kuis" && <KuisPage />}
+      {page === "kuis" && <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} />}
       {page === "home" && (
         <HomePage
           onOpenSimulasi={() => go("simulasi")}
