@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const CSS = `
 
@@ -59,10 +59,6 @@ body{margin:0;background:var(--bg)}
   max-width: 900px;
   margin: 0 auto;
   padding: 0 24px;
-}
-
-.edu #kuis {
-  scroll-margin-top: 96px;
 }
 
 /* ---------- Hero ---------- */
@@ -320,107 +316,6 @@ body{margin:0;background:var(--bg)}
   color: var(--muted);
 }
 
-/* ---------- Kuis ---------- */
-.edu-quiz-cta {
-  margin: 28px 0 48px;
-  background: var(--teal-soft);
-  border-radius: 16px;
-  padding: 22px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.edu-quiz-cta h2 {
-  font-size: 19px;
-  margin: 0 0 4px;
-}
-
-.edu-quiz-cta p {
-  color: var(--teal);
-  font-size: 13px;
-}
-
-.edu-primary {
-  background: var(--teal);
-  color: var(--on);
-  border: 0;
-  border-radius: 10px;
-  padding: 12px 24px;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.edu-primary:hover {
-  filter: brightness(0.92);
-}
-
-.edu-quiz {
-  background: var(--card);
-  border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 48px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-}
-
-.edu-quiz-meta {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-  margin-bottom: 10px;
-}
-
-.edu-quiz h3 {
-  font-size: 19px;
-  line-height: 1.4;
-  margin-bottom: 18px;
-}
-
-.edu-options {
-  display: grid;
-  gap: 10px;
-}
-
-.edu-option {
-  text-align: left;
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  padding: 13px 16px;
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.edu-option:hover:not(:disabled) {
-  border-color: var(--teal);
-}
-
-.edu-option.benar {
-  border-color: var(--teal);
-  background: var(--teal-soft);
-}
-
-.edu-option.salah {
-  border-color: var(--red);
-  background: var(--danger-bg);
-}
-
-.edu-explain {
-  margin-top: 16px;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-
-.edu-quiz-actions {
-  margin-top: 18px;
-  display: flex;
-  gap: 10px;
-}
-
 .edu-ghost {
   background: var(--card);
   color: var(--ink);
@@ -429,14 +324,6 @@ body{margin:0;background:var(--bg)}
   padding: 12px 22px;
   font-weight: 600;
   font-size: 14px;
-}
-
-.edu-score {
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 40px;
-  font-weight: 700;
-  color: var(--teal);
-  margin: 6px 0 10px;
 }
 
 /* ---------- Responsif ---------- */
@@ -467,6 +354,220 @@ body{margin:0;background:var(--bg)}
   .edu *::before,
   .edu *::after {
     transition: none !important;
+  }
+}
+
+/* ---------- Pop up materi ---------- */
+.edu-card-more {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent, var(--teal));
+}
+
+.edu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(3, 10, 24, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: edu-fade 0.18s ease-out;
+}
+
+.edu-modal {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent, var(--teal));
+  border-radius: 22px;
+  padding: 28px 28px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: edu-pop 0.22s ease-out;
+}
+
+.edu-modal-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.edu-modal-x:hover {
+  background: var(--line);
+}
+
+.edu-modal-meta {
+  color: var(--accent, var(--teal));
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  padding-right: 48px;
+}
+
+.edu-modal h2 {
+  font-size: clamp(23px, 4vw, 29px);
+  padding-right: 48px;
+  margin-bottom: 16px;
+}
+
+.edu-modal h3 {
+  font-size: 15px;
+  margin: 22px 0 10px;
+}
+
+.edu-modal-fig {
+  margin: 0 0 18px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.edu-modal-fig img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.edu-modal-fig figcaption {
+  padding: 7px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--card);
+}
+
+.edu-modal-fig figcaption a {
+  color: inherit;
+}
+
+.edu-modal-p {
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.edu-modal ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.edu-links-list {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: 10px;
+}
+
+.edu-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.edu-link:hover {
+  border-color: var(--teal);
+  transform: translateY(-1px);
+}
+
+.edu-link b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 3px;
+}
+
+.edu-link span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.edu-link.video b::before {
+  content: "▶ ";
+  color: var(--red);
+}
+
+.edu-modal-foot {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.edu-done-btn {
+  background: var(--teal);
+  color: var(--on);
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.edu-done-btn.undo {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}
+
+@keyframes edu-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes edu-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .edu-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .edu-modal {
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+    padding: 24px 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-overlay,
+  .edu-modal {
+    animation: none;
   }
 }
 `;
@@ -559,61 +660,6 @@ const LANGKAH = [
   },
 ];
 
-const SOAL = [
-  {
-    tanya:
-      "Kamu menerima SMS dari \"petugas bank\" yang meminta kode OTP untuk membatalkan transaksi. Apa yang kamu lakukan?",
-    opsi: [
-      "Memberikan OTP agar transaksi dibatalkan",
-      "Mengabaikan dan menghubungi bank lewat kontak resmi",
-      "Membalas dan menanyakan nama petugas",
-    ],
-    benar: 1,
-    jelas:
-      "OTP bersifat rahasia. Bank tidak pernah memintanya, jadi hubungi layanan resmi sendiri.",
-  },
-  {
-    tanya: "Sandi mana yang paling kuat?",
-    opsi: ["Surabaya2004", "kucing-hujan-lampu-teh-biru", "P@ssw0rd!"],
-    benar: 1,
-    jelas:
-      "Frasa acak yang panjang lebih sulit ditebak dan lebih mudah diingat daripada kata umum yang diganti simbol.",
-  },
-  {
-    tanya: "Apa yang sebaiknya dilakukan sebelum mengunggah foto ke medsos?",
-    opsi: [
-      "Menambahkan lokasi agar teman tahu",
-      "Menghapus metadata lokasi foto",
-      "Memberi tag ke semua orang di foto",
-    ],
-    benar: 1,
-    jelas:
-      "Metadata foto bisa memuat koordinat tempatmu. Hapus dulu agar lokasi rumah atau kampus tidak terbuka.",
-  },
-  {
-    tanya: "Mode penyamaran (incognito) pada browser membuat kamu...",
-    opsi: [
-      "Sepenuhnya anonim di internet",
-      "Tidak meninggalkan riwayat di perangkat saja",
-      "Kebal dari phishing",
-    ],
-    benar: 1,
-    jelas:
-      "Situs dan penyedia internet tetap bisa melihat aktivitasmu. Yang hilang hanya riwayat di perangkat.",
-  },
-  {
-    tanya: "Langkah pertama saat sandi akunmu diketahui bocor?",
-    opsi: [
-      "Menunggu sampai ada aktivitas aneh",
-      "Mengganti sandi dan mengaktifkan 2FA",
-      "Menghapus aplikasinya",
-    ],
-    benar: 1,
-    jelas:
-      "Segera ganti sandi di akun terkait dan aktifkan verifikasi dua langkah untuk menutup celahnya.",
-  },
-];
-
 const EDU_STORAGE_KEY = "jd-edukasi-done";
 const VALID_IDS = new Set(MATERI.map((m) => m.id));
 
@@ -632,99 +678,294 @@ function readInitialDone() {
   return [1, 2];
 }
 
-function Kuis({ onTutup }) {
-  const [no, setNo] = useState(0);
-  const [pilih, setPilih] = useState(null);
-  const [skor, setSkor] = useState(0);
-  const [selesai, setSelesai] = useState(false);
+const DETAIL = {
+  1: {
+    wiki: ["Password_manager", "Password_strength", "Password"],
+    ringkasan: [
+      "Sandi adalah gerbang pertama ke akunmu. Sandi yang pendek, mudah ditebak, atau dipakai ulang di banyak akun membuat satu kebocoran bisa membuka akun-akun lain sekaligus.",
+      "Google menyarankan sandi minimal 12 karakter dan tidak berisi informasi pribadi seperti tanggal lahir atau nomor telepon. Cara yang mudah diingat adalah frasa sandi, yaitu empat kata acak atau lebih yang dirangkai.",
+    ],
+    poin: [
+      "Pakai minimal 12 karakter, lebih panjang lebih baik.",
+      "Gunakan frasa acak, misalnya payung-sungai-nanas-kereta, bukan nama, tanggal lahir, atau pola 1234 dan qwerty.",
+      "Satu akun, satu sandi. Jangan memakai sandi yang sama di akun lain.",
+      "Simpan semua sandi di password manager, sehingga kamu cukup mengingat satu sandi utama.",
+    ],
+    berita: [
+      { judul: "Daftar Password yang Paling Sering Digunakan dan Tips Mengamankannya", sumber: "detikInet", url: "https://inet.detik.com/security/d-7693851/daftar-password-yang-paling-sering-digunakan-dan-tips-mengamankannya" },
+      { judul: "Membuat sandi yang kuat dan akun yang lebih aman", sumber: "Bantuan Akun Google", url: "https://support.google.com/accounts/answer/32040?hl=id-US" },
+    ],
+    video: { judul: "Cari video: cara membuat password kuat dan memakai password manager", url: "https://www.youtube.com/results?search_query=cara+membuat+password+kuat+dan+password+manager" },
+  },
+  2: {
+    wiki: ["Multi-factor_authentication", "Authenticator", "Time-based_one-time_password"],
+    ringkasan: [
+      "Verifikasi dua langkah (2FA) menambah langkah kedua setelah sandi, misalnya kode dari aplikasi autentikator atau kunci keamanan. Peretas bisa mencuri atau menebak sandi, tetapi sulit meniru sesuatu yang hanya ada padamu.",
+      "Kode yang dikirim lewat SMS atau panggilan masih lebih rentan dibanding aplikasi autentikator, jadi pilih aplikasi autentikator bila layanannya menyediakan.",
+    ],
+    poin: [
+      "Aktifkan lebih dulu di email, karena email dipakai untuk reset sandi akun lain.",
+      "Lanjutkan ke bank, e-wallet, dan media sosial.",
+      "Simpan kode cadangan di tempat terpisah, bukan di galeri atau catatan terbuka.",
+      "Jangan bagikan kode verifikasi ke siapa pun, termasuk yang mengaku petugas.",
+    ],
+    berita: [
+      { judul: "Marak Hacker, Aktifkan Pengaman Anticuri Two Factor Authentication", sumber: "CNN Indonesia", url: "https://www.cnnindonesia.com/teknologi/20220330074828-185-777743/marak-hacker-aktifkan-pengaman-anticuri-two-factor-authentication" },
+      { judul: "BSSN imbau pengguna platform digital terapkan praktik keamanan siber", sumber: "ANTARA", url: "https://www.antaranews.com/berita/5886379/bssn-imbau-pengguna-platform-digital-terapkan-praktik-keamanan-siber" },
+    ],
+    video: { judul: "Cari video: apa itu 2FA dan cara mengaktifkannya", url: "https://www.youtube.com/results?search_query=apa+itu+verifikasi+dua+langkah+2FA+cara+mengaktifkan" },
+  },
+  3: {
+    wiki: ["Phishing"],
+    ringkasan: [
+      "Phishing adalah penipuan yang memancing korban membuka situs palsu atau menyerahkan data seperti sandi, PIN, dan OTP lewat email, SMS, atau chat. Pelaku biasanya memakai rasa takut (\"akunmu diblokir\") atau iming-iming hadiah supaya korban buru-buru.",
+      "Alamat link palsu sering mirip situs resmi tetapi berbeda sedikit. Bank dan lembaga resmi tidak pernah meminta OTP-mu.",
+    ],
+    poin: [
+      "Periksa pengirim dan alamat asli link sebelum membuka. Tekan lama link untuk melihatnya.",
+      "Jangan beri OTP, PIN, atau sandi ke siapa pun, termasuk yang mengaku petugas bank.",
+      "Kalau ada pesan yang membuatmu panik, tutup dulu lalu hubungi kontak resmi lewat aplikasi atau situs resminya.",
+      "Jika sudah terlanjur, hubungi bank dan lapor. OJK menyediakan layanan di 157 dan polisi di 110.",
+    ],
+    berita: [
+      { judul: "7 Ciri Link Penipuan Mengatasnamakan M-Banking", sumber: "detikInet", url: "https://inet.detik.com/security/d-8013570/7-ciri-link-penipuan-mengatasnamakan-m-banking" },
+      { judul: "Jumlah Penipuan Digital Melonjak Signifikan, Waspadai Link Palsu!", sumber: "Bisnis.com", url: "https://finansial.bisnis.com/read/20260331/90/1963266/jumlah-penipuan-digital-melonjak-signifikan-waspadai-link-palsu" },
+    ],
+    video: { judul: "Cari video: mengenali phishing dan link penipuan", url: "https://www.youtube.com/results?search_query=cara+mengenali+phishing+link+penipuan+OTP" },
+  },
+  4: {
+    wiki: ["Social_media", "Social_networking_service", "Privacy"],
+    ringkasan: [
+      "Unggahan yang tampak sepele bisa membuka banyak data. Barcode pada boarding pass menyimpan nama dan detail penerbangan, foto KTP memuat identitas lengkap, dan lokasi real-time memberi tahu orang asing kapan kamu sedang jauh dari rumah.",
+      "Dengan akun privat, tag lokasi dimatikan, dan kebiasaan menunda unggahan liburan, jejak yang tertinggal jauh lebih kecil.",
+    ],
+    poin: [
+      "Ubah akun menjadi privat dan batasi siapa yang bisa melihat atau menandaimu.",
+      "Matikan tag lokasi dan hapus metadata lokasi foto sebelum diunggah.",
+      "Jangan unggah KTP, KK, tiket, atau boarding pass. Jika perlu mengirimnya, sensor dan beri keterangan tujuan.",
+      "Cek latar foto: nomor rumah, plat kendaraan, atau seragam sekolah bisa membocorkan tempatmu.",
+    ],
+    berita: [
+      { judul: "5 data pribadi yang jangan dibagikan di medsos", sumber: "ANTARA", url: "https://www.antaranews.com/berita/5770733/5-data-pribadi-yang-jangan-dibagikan-di-medsos" },
+      { judul: "Jangan Suka Pamer Boarding Pass di Medsos, Ini Bahayanya", sumber: "detikInet", url: "https://inet.detik.com/security/d-4368361/jangan-suka-pamer-boarding-pass-di-medsos-ini-bahayanya" },
+    ],
+    video: { judul: "Cari video: privasi media sosial dan bahaya membagikan data pribadi", url: "https://www.youtube.com/results?search_query=privasi+media+sosial+bahaya+membagikan+data+pribadi" },
+  },
+  5: {
+    wiki: ["Wi-Fi", "Virtual_private_network"],
+    ringkasan: [
+      "WiFi publik di kafe, bandara, atau kampus mudah ditiru. Penjahat bisa membuat jaringan palsu bernama mirip, atau menyadap data yang lewat (serangan man-in-the-middle), terutama bila datanya tidak terenkripsi.",
+      "Karena itu transaksi perbankan sebaiknya tidak dilakukan di WiFi publik. VPN membantu mengenkripsi koneksi, tetapi bukan alasan untuk lengah.",
+    ],
+    poin: [
+      "Pastikan nama WiFi yang benar langsung ke staf tempat tersebut sebelum tersambung.",
+      "Untuk mobile banking dan transaksi, pakai data seluler, bukan WiFi publik.",
+      "Matikan sambung otomatis ke jaringan WiFi dan pakai VPN tepercaya bila terpaksa.",
+      "Perbarui sistem dan aplikasi secara rutin, dan pasang kunci layar.",
+    ],
+    berita: [
+      { judul: "Risiko Pemakaian WiFi Publik untuk Akses Layanan Perbankan", sumber: "BCA", url: "https://www.bca.co.id/id/informasi/awas-modus/2025/01/17/07/49/risiko-pemakaian-wifi-publik-untuk-akses-layanan-perbankan" },
+      { judul: "6 Cara Aman Gunakan WiFi Publik, Jangan Lupa Pakai VPN", sumber: "Bisnis.com", url: "https://teknologi.bisnis.com/read/20251103/84/1925568/6-cara-aman-gunakan-wifi-publik-jangan-lupa-pakai-vpn" },
+    ],
+    video: { judul: "Cari video: bahaya WiFi publik dan cara memakai VPN", url: "https://www.youtube.com/results?search_query=bahaya+wifi+publik+dan+cara+memakai+VPN" },
+  },
+  6: {
+    wiki: ["Mobile_app", "Android_(operating_system)"],
+    ringkasan: [
+      "Aplikasi sering meminta izin lokasi, kontak, kamera, mikrofon, penyimpanan, bahkan SMS. Tidak semuanya dibutuhkan agar aplikasi berfungsi. Izin SMS misalnya bisa membuka kode OTP, dan izin penyimpanan membuka foto serta dokumenmu.",
+      "Android menyediakan izin sekali pakai dan Dasbor Privasi (Android 12 ke atas) untuk melihat aplikasi mana yang mengakses data sensitifmu.",
+    ],
+    poin: [
+      "Beri izin seperlunya. Aplikasi senter atau game tidak butuh kontak dan lokasi.",
+      "Pilih \"hanya saat aplikasi digunakan\" atau izin sekali pakai untuk lokasi, kamera, dan mikrofon.",
+      "Periksa berkala di Pengaturan > Privasi atau Izin aplikasi, lalu cabut yang tidak perlu.",
+      "Hapus aplikasi yang tidak dipakai, dan pasang aplikasi hanya dari toko resmi.",
+    ],
+    berita: [
+      { judul: "Jenis izin aplikasi Android yang harus kamu tolak", sumber: "IDN Times", url: "https://www.idntimes.com/tech/gadget/jenis-izin-aplikasi-android-harus-kamu-tolak-c1c2-01-b222l-nfd66c" },
+      { judul: "Mengubah izin aplikasi di ponsel Android", sumber: "Bantuan Google Play", url: "https://support.google.com/googleplay/answer/9431959?hl=id" },
+    ],
+    video: { judul: "Cari video: cara mengatur izin aplikasi di HP", url: "https://www.youtube.com/results?search_query=cara+mengatur+izin+aplikasi+android+lokasi+kontak" },
+  },
+};
 
-  const soal = SOAL[no];
+// Ambil gambar ilustrasi dari Wikipedia (online). Coba judul satu per satu sampai ada gambar.
+function useWikiImage(judulList) {
+  const [img, setImg] = useState(null);
+  useEffect(() => {
+    let batal = false;
+    const ctrl = new AbortController();
+    (async () => {
+      for (const j of judulList) {
+        try {
+          const res = await fetch(
+            "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(j),
+            { signal: ctrl.signal }
+          );
+          if (!res.ok) continue;
+          const d = await res.json();
+          const o = d.originalimage;
+          const src = o && o.width <= 1400 ? o.source : d.thumbnail && d.thumbnail.source;
+          if (src) {
+            if (!batal) {
+              setImg({ src, page: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page });
+            }
+            return;
+          }
+        } catch {
+          if (batal) return;
+        }
+      }
+    })();
+    return () => {
+      batal = true;
+      ctrl.abort();
+    };
+  }, [judulList]);
+  return img;
+}
 
-  const jawab = (i) => {
-    if (pilih !== null) return;
-    setPilih(i);
-    if (i === soal.benar) setSkor((s) => s + 1);
-  };
+function MateriModal({ materi, sudah, onToggle, onClose }) {
+  const detail = DETAIL[materi.id];
+  const img = useWikiImage(detail.wiki);
+  const [imgRusak, setImgRusak] = useState(false);
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  const lanjut = () => {
-    if (no + 1 === SOAL.length) {
-      setSelesai(true);
-    } else {
-      setNo(no + 1);
-      setPilih(null);
-    }
-  };
+  useEffect(() => {
+    const sebelumnya = document.activeElement;
+    const overflowAwal = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (closeRef.current) closeRef.current.focus();
 
-  const ulang = () => {
-    setNo(0);
-    setPilih(null);
-    setSkor(0);
-    setSelesai(false);
-  };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const fokus = dialogRef.current.querySelectorAll(
+        'a[href], button:not([disabled])'
+      );
+      if (!fokus.length) return;
+      const awal = fokus[0];
+      const akhir = fokus[fokus.length - 1];
+      if (e.shiftKey && document.activeElement === awal) {
+        e.preventDefault();
+        akhir.focus();
+      } else if (!e.shiftKey && document.activeElement === akhir) {
+        e.preventDefault();
+        awal.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflowAwal;
+      if (sebelumnya && sebelumnya.focus) sebelumnya.focus();
+    };
+  }, []);
 
-  if (selesai) {
-    return (
-      <div className="edu-quiz" role="status">
-        <h3>Kuis selesai</h3>
-        <div className="edu-score">
-          {skor} / {SOAL.length}
-        </div>
-        <p className="edu-explain">
-          {skor === SOAL.length
-            ? "Sempurna. Kebiasaan digitalmu sudah baik, tinggal dijaga."
-            : "Baca lagi materi yang masih terasa asing, lalu coba ulang kuisnya."}
+  return (
+    <div
+      className="edu-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="edu-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edu-modal-judul"
+        ref={dialogRef}
+        style={{ "--accent": materi.warna }}
+      >
+        <button
+          ref={closeRef}
+          className="edu-modal-x"
+          onClick={onClose}
+          aria-label="Tutup"
+        >
+          ×
+        </button>
+
+        <p className="edu-modal-meta">
+          Materi {materi.id} · {materi.kategori}
         </p>
-        <div className="edu-quiz-actions">
-          <button className="edu-primary" onClick={ulang}>
-            Ulangi kuis
+        <h2 id="edu-modal-judul">{materi.judul}</h2>
+
+        {img && !imgRusak && (
+          <figure className="edu-modal-fig">
+            <img
+              src={img.src}
+              alt={"Gambar ilustrasi untuk materi " + materi.judul}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setImgRusak(true)}
+            />
+            <figcaption>
+              Gambar:{" "}
+              {img.page ? (
+                <a href={img.page} target="_blank" rel="noopener noreferrer">
+                  Wikipedia
+                </a>
+              ) : (
+                "Wikipedia"
+              )}
+            </figcaption>
+          </figure>
+        )}
+
+        {detail.ringkasan.map((p) => (
+          <p className="edu-modal-p" key={p}>
+            {p}
+          </p>
+        ))}
+
+        <h3>Yang bisa kamu lakukan</h3>
+        <ul>
+          {detail.poin.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+
+        <h3>Bacaan berita dan panduan</h3>
+        <ul className="edu-links-list">
+          {detail.berita.map((b) => (
+            <li key={b.url}>
+              <a className="edu-link" href={b.url} target="_blank" rel="noopener noreferrer">
+                <b>{b.judul}</b>
+                <span>{b.sumber} ↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <h3>Video</h3>
+        <ul className="edu-links-list">
+          <li>
+            <a className="edu-link video" href={detail.video.url} target="_blank" rel="noopener noreferrer">
+              <b>{detail.video.judul}</b>
+              <span>YouTube ↗</span>
+            </a>
+          </li>
+        </ul>
+
+        <div className="edu-modal-foot">
+          <button
+            className={"edu-done-btn" + (sudah ? " undo" : "")}
+            onClick={onToggle}
+          >
+            {sudah ? "Batalkan tanda selesai" : "Tandai selesai"}
           </button>
-          <button className="edu-ghost" onClick={onTutup}>
+          <button className="edu-ghost" onClick={onClose}>
             Tutup
           </button>
         </div>
       </div>
-    );
-  }
-
-  return (
-    <div className="edu-quiz">
-      <div className="edu-quiz-meta">
-        <span>
-          Soal {no + 1} dari {SOAL.length}
-        </span>
-        <span>Skor: {skor}</span>
-      </div>
-      <h3>{soal.tanya}</h3>
-      <div className="edu-options">
-        {soal.opsi.map((o, i) => {
-          let kelas = "edu-option";
-          if (pilih !== null && i === soal.benar) kelas += " benar";
-          else if (pilih === i) kelas += " salah";
-          return (
-            <button
-              key={o}
-              className={kelas}
-              onClick={() => jawab(i)}
-              disabled={pilih !== null}
-            >
-              {o}
-            </button>
-          );
-        })}
-      </div>
-      {pilih !== null && (
-        <>
-          <p className="edu-explain" role="status">
-            <b>{pilih === soal.benar ? "Benar. " : "Belum tepat. "}</b>
-            {soal.jelas}
-          </p>
-          <div className="edu-quiz-actions">
-            <button className="edu-primary" onClick={lanjut}>
-              {no + 1 === SOAL.length ? "Lihat hasil" : "Soal berikutnya"}
-            </button>
-          </div>
-        </>
-      )}
     </div>
   );
 }
@@ -732,7 +973,7 @@ function Kuis({ onTutup }) {
 export default function Edukasi() {
   const [filter, setFilter] = useState("Semua");
   const [selesai, setSelesai] = useState(readInitialDone);
-  const [kuisBuka, setKuisBuka] = useState(false);
+  const [aktifId, setAktifId] = useState(null);
 
   useEffect(() => {
     try {
@@ -801,15 +1042,15 @@ export default function Edukasi() {
                   key={m.id}
                   className="edu-card"
                   style={{ "--accent": m.warna }}
-                  onClick={() => toggle(m.id)}
-                  aria-pressed={sudah}
-                  title="Klik untuk menandai selesai atau belum"
+                  onClick={() => setAktifId(m.id)}
+                  aria-haspopup="dialog"
                 >
                   <span className="edu-card-status">
                     Materi {m.id} · {sudah ? "Selesai" : "Belum"}
                   </span>
                   <h3>{m.judul}</h3>
                   <p>{m.isi}</p>
+                  <span className="edu-card-more">Baca materi →</span>
                 </button>
               );
             })}
@@ -849,7 +1090,7 @@ export default function Edukasi() {
         </section>
 
         {/* Jika data bocor */}
-        <section className="edu-wrap edu-section">
+        <section className="edu-wrap edu-section" style={{ paddingBottom: 56 }}>
           <h2>Jika datamu sudah bocor</h2>
           <ol className="edu-steps" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {LANGKAH.map((l, i) => (
@@ -861,26 +1102,17 @@ export default function Edukasi() {
             ))}
           </ol>
         </section>
-
-        {/* Kuis */}
-        <section className="edu-wrap" id="kuis">
-          {kuisBuka ? (
-            <div style={{ marginTop: 28 }}>
-              <Kuis onTutup={() => setKuisBuka(false)} />
-            </div>
-          ) : (
-            <div className="edu-quiz-cta">
-              <div>
-                <h2>Sudah paham? Uji dengan mini kuis</h2>
-                <p>5 soal singkat dari kasus nyata</p>
-              </div>
-              <button className="edu-primary" onClick={() => setKuisBuka(true)}>
-                Mulai Kuis
-              </button>
-            </div>
-          )}
-        </section>
       </main>
+
+      {aktifId !== null && (
+        <MateriModal
+          key={aktifId}
+          materi={MATERI.find((m) => m.id === aktifId)}
+          sudah={selesai.includes(aktifId)}
+          onToggle={() => toggle(aktifId)}
+          onClose={() => setAktifId(null)}
+        />
+      )}
     </div>
   );
 }
