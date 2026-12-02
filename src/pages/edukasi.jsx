@@ -660,12 +660,15 @@ const LANGKAH = [
   },
 ];
 
-const EDU_STORAGE_KEY = "jd-edukasi-done";
+function getEduStorageKey(user) {
+  return user?.id ? `jd-edukasi-done-${user.id}` : "jd-edukasi-done-guest";
+}
+
 const VALID_IDS = new Set(MATERI.map((m) => m.id));
 
-function readInitialDone() {
+function readInitialDone(storageKey) {
   try {
-    const raw = localStorage.getItem(EDU_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
@@ -675,7 +678,7 @@ function readInitialDone() {
   } catch {
     // abaikan jika storage tidak tersedia
   }
-  return [1, 2];
+  return [];
 }
 
 const DETAIL = {
@@ -693,7 +696,7 @@ const DETAIL = {
     ],
     berita: [
       { judul: "Daftar Password yang Paling Sering Digunakan dan Tips Mengamankannya", sumber: "detikInet", url: "https://inet.detik.com/security/d-7693851/daftar-password-yang-paling-sering-digunakan-dan-tips-mengamankannya" },
-      { judul: "Membuat sandi yang kuat dan akun yang lebih aman", sumber: "Bantuan Akun Google", url: "https://support.google.com/accounts/answer/32040?hl=id-US" },
+      { judul: "Membuat sandi yang kuat dan akun yang lebih aman", sumber: "Bantuan Akun Google", url: "https://support.google.com/accounts/answer/32040?hl=id" },
     ],
     video: { judul: "Cari video: cara membuat password kuat dan memakai password manager", url: "https://www.youtube.com/results?search_query=cara+membuat+password+kuat+dan+password+manager" },
   },
@@ -970,25 +973,35 @@ function MateriModal({ materi, sudah, onToggle, onClose }) {
   );
 }
 
-export default function Edukasi() {
+export default function Edukasi({ user }) {
+  const storageKey = getEduStorageKey(user);
   const [filter, setFilter] = useState("Semua");
-  const [selesai, setSelesai] = useState(readInitialDone);
+  const [selesai, setSelesai] = useState(() => readInitialDone(storageKey));
   const [aktifId, setAktifId] = useState(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(EDU_STORAGE_KEY, JSON.stringify(selesai));
-      window.dispatchEvent(new Event("jd-progress-update"));
-    } catch {
-      // abaikan jika storage tidak tersedia
-    }
-  }, [selesai]);
+    setSelesai(readInitialDone(storageKey));
+  }, [storageKey]);
 
   const tampil =
     filter === "Semua" ? MATERI : MATERI.filter((m) => m.kategori === filter);
 
-  const toggle = (id) =>
-    setSelesai((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id) => {
+    setSelesai((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : [...prev, id];
+
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        window.dispatchEvent(new Event("jd-progress-update"));
+      } catch {
+        // abaikan jika storage tidak tersedia
+      }
+
+      return next;
+    });
+  };
 
   const persen = (selesai.length / MATERI.length) * 100;
 

@@ -97,9 +97,9 @@ export default function App() {
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
       {page === "simulasi" && (
-        user ? <SimulasiPage /> : null
+        user ? <SimulasiPage user={user} /> : null
       )}
-      {page === "edukasi" && <Edukasi />}
+      {page === "edukasi" && <Edukasi user={user} />}
       {page === "kuis" && (
         user ? <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} /> : null
       )}
