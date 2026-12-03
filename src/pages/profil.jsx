@@ -149,7 +149,7 @@ const CSS = `
 
 const TOTAL_MATERI = 6
 const TOTAL_SIMULASI = 4
-const TOTAL_KUIS_TARGET = 3
+const TOTAL_KUIS_TARGET = 1
 
 function parseProgressCount(raw, maxCount) {
   if (!raw) return 0
@@ -219,27 +219,17 @@ export default function ProfilPage({
 
     const userEduKey = `jd-edukasi-done-${user.id}`
     const userSimKey = `jd-simulasi-done-${user.id}`
-
-    // Pindahkan progres lama (jika belum punya key per-user) ke akun pertama yang aktif lalu hapus key global
-    try {
-      const legacyEdu = localStorage.getItem('jd-edukasi-done')
-      if (legacyEdu && !localStorage.getItem(userEduKey)) {
-        localStorage.setItem(userEduKey, legacyEdu)
-      }
-      if (legacyEdu) localStorage.removeItem('jd-edukasi-done')
-    } catch {}
-
-    try {
-      const legacySim = localStorage.getItem('jd-simulasi-done')
-      if (legacySim && !localStorage.getItem(userSimKey)) {
-        localStorage.setItem(userSimKey, legacySim)
-      }
-      if (legacySim) localStorage.removeItem('jd-simulasi-done')
-    } catch {}
+    const userQuizKey = `jd-kuis-attempts-${user.id}`
 
     const syncLocalProgress = () => {
       setEdukasiDone(parseProgressCount(localStorage.getItem(userEduKey), TOTAL_MATERI))
       setSimulasiDone(parseProgressCount(localStorage.getItem(userSimKey), TOTAL_SIMULASI))
+      try {
+        const localQuiz = JSON.parse(localStorage.getItem(userQuizKey) || '[]')
+        if (Array.isArray(localQuiz) && localQuiz.length > 0) {
+          setAttempts((prev) => (prev.length ? prev : localQuiz))
+        }
+      } catch {}
     }
 
     syncLocalProgress()
@@ -266,6 +256,21 @@ export default function ProfilPage({
       'Pengguna'
     setProfileName(fallbackName)
     setDraftName(fallbackName)
+
+    const readLocalAttempts = () => {
+      try {
+        const raw = localStorage.getItem(`jd-kuis-attempts-${user.id}`)
+        const parsed = JSON.parse(raw || '[]')
+        return Array.isArray(parsed) ? parsed : []
+      } catch {
+        return []
+      }
+    }
+
+    const initialLocal = readLocalAttempts()
+    if (initialLocal.length > 0) {
+      setAttempts(initialLocal)
+    }
 
     if (!isSupabaseConfigured()) return
 
@@ -294,11 +299,15 @@ export default function ProfilPage({
           .order('created_at', { ascending: false })
           .limit(8)
 
-        if (active && !error && Array.isArray(rows)) {
-          setAttempts(rows)
+        if (active) {
+          if (!error && Array.isArray(rows) && rows.length > 0) {
+            setAttempts(rows)
+          } else {
+            setAttempts(readLocalAttempts())
+          }
         }
       } catch {
-        if (active) setAttempts([])
+        if (active) setAttempts(readLocalAttempts())
       } finally {
         if (active) setLoadingHistory(false)
       }

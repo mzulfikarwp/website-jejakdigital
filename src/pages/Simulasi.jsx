@@ -32,15 +32,19 @@ const KEB = [
 ];
 
 const TABS = [["alur", "Perjalanan data"], ["sandi", "Uji sandi"], ["kuis", "Tebak penipuan"], ["audit", "Audit privasi"]];
-const SIM_STORAGE_KEY = "jd-simulasi-done";
 
-function markSimulasiDone(simKey) {
+function getSimStorageKey(userId) {
+  return userId ? `jd-simulasi-done-${userId}` : "jd-simulasi-done-guest";
+}
+
+function markSimulasiDone(simKey, userId) {
+  const storageKey = getSimStorageKey(userId);
   try {
-    const raw = localStorage.getItem(SIM_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     const list = raw ? JSON.parse(raw) : [];
     const safeList = Array.isArray(list) ? list : [];
     if (!safeList.includes(simKey)) {
-      localStorage.setItem(SIM_STORAGE_KEY, JSON.stringify([...safeList, simKey]));
+      localStorage.setItem(storageKey, JSON.stringify([...safeList, simKey]));
       window.dispatchEvent(new Event("jd-progress-update"));
     }
   } catch {
@@ -83,7 +87,7 @@ const Sw = ({ on, set, label, show }) => (
 const Ic = ({ n }) => <span className="ms" aria-hidden="true">{n}</span>;
 
 /* ============ 1. PERJALANAN DATA ============ */
-function Alur() {
+function Alur({ userId }) {
   const [pos, setPos] = useState(0), [play, setPlay] = useState(true), [sp, setSp] = useState(1), [sh, setSh] = useState(false);
   const max = sh ? 50 : 100, done = pos >= max;
 
@@ -92,12 +96,13 @@ function Alur() {
     const id = setInterval(() => setPos((p) => Math.min(max, p + 0.5 * sp)), 30);
     return () => clearInterval(id);
   }, [play, sp, max]);
+
   useEffect(() => {
     if (pos >= max) {
       setPlay(false);
-      markSimulasiDone("alur");
+      markSimulasiDone("alur", userId);
     }
-  }, [pos, max]);
+  }, [pos, max, userId]);
 
   const cur = Math.min(4, Math.floor(pos / 25)), S = STEPS[cur], bad = pos >= 50 && !sh;
   const toggleShield = () => {
@@ -147,7 +152,7 @@ function Alur() {
 }
 
 /* ============ 2. UJI SANDI ============ */
-function Sandi() {
+function Sandi({ userId }) {
   const [p, setP] = useState(""), [show, setShow] = useState(false);
   const a = useMemo(() => analisa(p), [p]);
   const li = LV.findIndex((l) => a.bits < l[0]), lv = LV[li];
@@ -155,15 +160,15 @@ function Sandi() {
 
   useEffect(() => {
     if (p && a.bits >= 60) {
-      markSimulasiDone("sandi");
+      markSimulasiDone("sandi", userId);
     }
-  }, [p, a.bits]);
+  }, [p, a.bits, userId]);
 
   const gen = () => {
     const w = () => { const x = WORDS[Math.floor(Math.random() * WORDS.length)]; return x[0].toUpperCase() + x.slice(1); };
     setP(`${w()}-${w()}-${w()}-${10 + Math.floor(Math.random() * 90)}`);
     setShow(true);
-    markSimulasiDone("sandi");
+    markSimulasiDone("sandi", userId);
   };
   return (
     <div className="card">
@@ -192,14 +197,14 @@ function Sandi() {
 }
 
 /* ============ 3. TEBAK PENIPUAN ============ */
-function Kuis() {
+function Kuis({ userId }) {
   const [i, setI] = useState(0), [ans, setAns] = useState(null), [sc, setSc] = useState(0), [end, setEnd] = useState(false);
   const N = KASUS.length, k = KASUS[i], ok = ans === k.scam;
   const jawab = (v) => { if (ans !== null) return; setAns(v); if (v === k.scam) setSc((s) => s + 1); };
   const next = () => {
     if (i + 1 >= N) {
       setEnd(true);
-      markSimulasiDone("kuis");
+      markSimulasiDone("kuis", userId);
     } else {
       setI(i + 1);
       setAns(null);
@@ -248,16 +253,16 @@ function Kuis() {
 }
 
 /* ============ 4. AUDIT PRIVASI ============ */
-function Audit() {
+function Audit({ userId }) {
   const [on, setOn] = useState({});
   const sc = KEB.reduce((a, k, i) => a + (on[i] ? k.w : 0), 0);
   const L = sc < 30 ? ["Terbuka lebar", "var(--r)"] : sc < 60 ? ["Rawan", "var(--a)"] : sc < 90 ? ["Cukup aman", "#d9a400"] : ["Terlindungi", "var(--g)"];
 
   useEffect(() => {
     if (sc >= 60) {
-      markSimulasiDone("audit");
+      markSimulasiDone("audit", userId);
     }
-  }, [sc]);
+  }, [sc, userId]);
 
   return (
     <div className="card">
@@ -292,8 +297,9 @@ function Audit() {
 }
 
 /* ============ HALAMAN SIMULASI ============ */
-export default function SimulasiPage() {
+export default function SimulasiPage({ user }) {
   const [tab, setTab] = useState("alur");
+  const userId = user?.id;
 
   return (
     <div className="sm-page">
@@ -310,10 +316,10 @@ export default function SimulasiPage() {
         ))}
       </nav>
       <div className="sm-stage" key={tab}>
-        {tab === "alur" && <Alur />}
-        {tab === "sandi" && <Sandi />}
-        {tab === "kuis" && <Kuis />}
-        {tab === "audit" && <Audit />}
+        {tab === "alur" && <Alur userId={userId} />}
+        {tab === "sandi" && <Sandi userId={userId} />}
+        {tab === "kuis" && <Kuis userId={userId} />}
+        {tab === "audit" && <Audit userId={userId} />}
       </div>
       </section>
     </div>

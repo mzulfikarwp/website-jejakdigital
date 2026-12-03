@@ -98,7 +98,7 @@ export default function App() {
 
       {page === "simulasi" && (
         user ? <SimulasiPage user={user} /> : null
-      )}
+      )}    
       {page === "edukasi" && <Edukasi user={user} />}
       {page === "kuis" && (
         user ? <KuisPage user={user} onOpenAuth={() => setAuthOpen(true)} /> : null

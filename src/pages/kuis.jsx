@@ -253,6 +253,27 @@ export default function KuisPage({ user, onOpenAuth }) {
       setResult(data)
       setMsg(null)
       setPhase('result')
+
+      if (user?.id) {
+        try {
+          const histKey = `jd-kuis-attempts-${user.id}`
+          const prev = JSON.parse(localStorage.getItem(histKey) || '[]')
+          const newEntry = {
+            id: data?.id || `local-${Date.now()}`,
+            score: data?.score ?? score,
+            accuracy: data?.accuracy ?? 0,
+            best_streak: data?.best_streak ?? streak,
+            correct_answers: data?.correct_answers ?? 0,
+            total_questions: data?.total_questions ?? questions.length,
+            created_at: data?.created_at || new Date().toISOString(),
+          }
+          localStorage.setItem(
+            histKey,
+            JSON.stringify([newEntry, ...(Array.isArray(prev) ? prev : [])].slice(0, 8))
+          )
+        } catch {}
+      }
+
       window.dispatchEvent(new Event('jd-progress-update'))
     } catch (err) {
       setSaveFailed(true)
